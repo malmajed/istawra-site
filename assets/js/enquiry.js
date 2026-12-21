@@ -15,6 +15,8 @@
   const status = document.getElementById('eq-status');
   if (!form || !preview || !subjectOut || !output || !mail || !copy) return; // keep the fallback
 
+  const topic = document.getElementById('eq-subject');
+  if (!topic) return;
   const ar = document.documentElement.lang.toLowerCase().startsWith('ar');
   const L = ar
     ? { name: 'الاسم', org: 'الجهة', role: 'المنصب', decision: 'القرار أو النتيجة', time: 'الإطار الزمني', brand: 'استورى للخدمات', subject: 'الموضوع', copied: 'تم النسخ', manual: 'تعذّر النسخ التلقائي. حُدّد الموضوع ونص الرسالة معًا في المربع أدناه؛ انسخهما يدويًا.', manualLabel: 'الموضوع ونص الرسالة للنسخ اليدوي' }
@@ -30,7 +32,7 @@
 
   form.addEventListener('submit', e => {
     e.preventDefault();
-    subjectOut.value = val('eq-subject') + ' — ' + L.brand + (val('eq-org') ? ' — ' + val('eq-org') : '');
+    subjectOut.value = (topic.selectedOptions[0]?.textContent.trim() || L.subject) + ' — ' + L.brand + (val('eq-org') ? ' — ' + val('eq-org') : '');
     output.value = [
       L.name + ': ' + val('eq-name'),
       L.org + ': ' + val('eq-org'),
@@ -70,8 +72,16 @@
     }
   });
 
-  const pick = { '#private': 1, '#saudi': 2 }[location.hash];
-  if (pick !== undefined) document.getElementById('eq-subject').selectedIndex = pick;
+  const routes = new Map([['#private', 'private'], ['#saudi', 'saudi'], ['#business', 'business']]);
+  const language = document.querySelector('header a.language');
+  const languageHref = language?.getAttribute('href');
+  function syncRoute() {
+    const pick = routes.get(location.hash);
+    if (pick && Array.from(topic.options).some(option => option.value === pick)) topic.value = pick;
+    if (language && languageHref) language.setAttribute('href', languageHref + (pick ? location.hash : ''));
+  }
+  window.addEventListener('hashchange', syncRoute);
+  syncRoute();
 
   // Everything is wired up: show the form and hide the plain fallback.
   form.hidden = false;
